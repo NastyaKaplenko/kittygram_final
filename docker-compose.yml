@@ -1,27 +1,62 @@
-version: '3'
+services:
+  db:
+    image: postgres:13
+    container_name: db
+    restart: always
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    env_file:
+      - .env
+    networks:
+      - kittygram_network
+
+  backend:
+    build: ./backend/
+    container_name: backend
+    restart: always
+    ports:
+      - "8000:8000"
+    environment:
+      - DJANGO_SETTINGS_MODULE=kittygram_backend.settings
+    volumes:
+      - static:/app/static
+      - media:/app/media
+    depends_on:
+      - db
+    env_file:
+      - .env
+    networks:
+      - kittygram_network
+
+  frontend:
+    build: ./frontend/
+    container_name: frontend
+    restart: always
+    volumes:
+      - static:/app/build/static
+    networks:
+      - kittygram_network
+
+  gateway:
+    build: ./nginx/
+    container_name: gateway
+    restart: always
+    ports:
+      - "9000:80"
+    volumes:
+      - static:/static
+      - media:/media
+    depends_on:
+      - backend
+      - frontend
+    networks:
+      - kittygram_network
 
 volumes:
   pg_data:
   static:
+  media:
 
-services:
-  db:
-    image: postgres:13
-    volumes:
-      - pg_data:/var/lib/postgresql/data
-  backend:
-    build: ./backend/
-    env_file: .env
-  frontend:
-    env_file: .env
-    build: ./frontend/
-    command: cp -r /app/build/. /static/
-    volumes:
-      - static:/static
-  gateway:
-    build: ./nginx/
-    env_file: .env
-    ports:
-      - 9000:80
-    volumes:
-      - static:/static
+networks:
+  kittygram_network:
+    driver: bridge

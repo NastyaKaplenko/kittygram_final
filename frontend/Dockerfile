@@ -1,13 +1,11 @@
-FROM node:18
-WORKDIR /app
-
-COPY package.json package.json
-COPY package-lock.json package-lock.json
-
-RUN npm ci
-
-COPY . .
-RUN npm run build
-RUN npm install --global http-server
-
-CMD ["npx", "-y", "http-server", "-p", "8000", "/app/build"]
+FROM node:18 as build 
+WORKDIR /app 
+COPY package*.json ./ 
+RUN npm install 
+COPY . . 
+RUN npm run build 
+ 
+FROM nginx:1.22.1 
+COPY --from=build /app/build /usr/share/nginx/html 
+EXPOSE 8000 
+CMD ["nginx", "-g", "daemon off;"] 
